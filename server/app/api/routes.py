@@ -74,18 +74,18 @@ async def graph_nodes(type: str, limit: int = 50, offset: int = 0):
     return {"nodes": sanitized, "count": len(sanitized)}
 
 
+@router.get("/graph/node/{node_id:path}/neighbors")
+async def graph_node_neighbors(node_id: str):
+    neighbors = GraphManager.get_neighbors(node_id)
+    return {"node_id": node_id, "neighbors": neighbors, "count": len(neighbors)}
+
+
 @router.get("/graph/node/{node_id:path}")
 async def graph_node(node_id: str):
     node = GraphManager.get_node(node_id)
     if node is None:
         return {"error": f"Node {node_id} not found"}
     return node
-
-
-@router.get("/graph/node/{node_id:path}/neighbors")
-async def graph_node_neighbors(node_id: str):
-    neighbors = GraphManager.get_neighbors(node_id)
-    return {"node_id": node_id, "neighbors": neighbors, "count": len(neighbors)}
 
 
 @router.get("/schema")
