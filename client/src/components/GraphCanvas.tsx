@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ForceGraph2D from "react-force-graph-2d";
 import type { ForceGraphMethods } from "react-force-graph-2d";
 import { useGraphStore } from "../stores/graphStore";
@@ -15,11 +15,29 @@ function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
   return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
 }
 
-function GraphTypeLegend() {
-  const entries = Object.entries(NODE_COLORS).sort(([a], [b]) => a.localeCompare(b));
+function GraphTypeLegend({ nodes }: { nodes: GraphNode[] }) {
+  const entries = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const n of nodes) {
+      const id = String(n.id ?? "");
+      if (id.startsWith("TYPE:")) {
+        const t = id.replace("TYPE:", "");
+        if (!seen.has(t)) seen.set(t, NODE_COLORS[t] || "#71717a");
+      } else if (n.type) {
+        const t = n.type;
+        if (!seen.has(t)) {
+          seen.set(t, (typeof n.color === "string" && n.color) || NODE_COLORS[t] || "#71717a");
+        }
+      }
+    }
+    if (seen.size === 0) {
+      return Object.entries(NODE_COLORS).sort(([a], [b]) => a.localeCompare(b));
+    }
+    return [...seen.entries()].sort(([a], [b]) => a.localeCompare(b));
+  }, [nodes]);
 
   return (
-    <div className="pointer-events-none absolute bottom-4 left-4 z-10 max-h-48 max-w-[min(100%,280px)] overflow-y-auto rounded-xl border border-zinc-700/40 bg-zinc-950/75 px-3 py-2 shadow-lg backdrop-blur-md">
+    <div className="pointer-events-none absolute bottom-4 left-4 z-10 max-h-48 max-w-[min(100%,240px)] overflow-y-auto rounded-xl border border-zinc-700/40 bg-zinc-950/70 px-3 py-2 shadow-lg backdrop-blur-xl">
       <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
         Types
       </p>
@@ -27,7 +45,7 @@ function GraphTypeLegend() {
         {entries.map(([type, color]) => (
           <li key={type} className="flex items-center gap-2 text-[11px] text-zinc-400">
             <span
-              className="h-2 w-2 shrink-0 rounded-full shadow-[0_0_8px_currentColor]"
+              className="h-2 w-2 shrink-0 rounded-full shadow-[0_0_10px_currentColor]"
               style={{ color, backgroundColor: color }}
             />
             <span className="min-w-0 truncate font-mono">{type}</span>
@@ -71,16 +89,19 @@ export function GraphCanvas() {
   const [connectionCount, setConnectionCount] = useState<number | undefined>();
   const pendingSelectRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hoverNodeRef = useRef<GraphNode | null>(null);
+  const hoverPosRef = useRef({ x: 0, y: 0 });
   const [hoverScreen, setHoverScreen] = useState<{ x: number; y: number } | null>(null);
   const [hoveredNode, setHoveredNode] = useState<GraphNode | null>(null);
 
   const updateHoverScreenPos = useCallback(() => {
     const n = hoverNodeRef.current;
     if (!n || n.x === undefined || n.y === undefined || !graphRef.current) {
-      setHoverScreen(null);
       return;
     }
     const p = graphRef.current.graph2ScreenCoords(n.x, n.y);
+    const { x: lx, y: ly } = hoverPosRef.current;
+    if (Math.abs(p.x - lx) < 0.25 && Math.abs(p.y - ly) < 0.25) return;
+    hoverPosRef.current = { x: p.x, y: p.y };
     setHoverScreen({ x: p.x, y: p.y });
   }, []);
 
@@ -161,10 +182,12 @@ export function GraphCanvas() {
       const rgb = hexToRgb(color);
 
       const glowLayers = [
-        { extra: 14, alpha: 0.06 },
-        { extra: 10, alpha: 0.09 },
-        { extra: 7, alpha: 0.12 },
-        { extra: 4, alpha: 0.16 },
+        { extra: 22, alpha: 0.028 },
+        { extra: 16, alpha: 0.045 },
+        { extra: 12, alpha: 0.065 },
+        { extra: 8, alpha: 0.095 },
+        { extra: 5, alpha: 0.13 },
+        { extra: 3, alpha: 0.17 },
       ];
 
       if (isHighlighted) {
@@ -199,19 +222,17 @@ export function GraphCanvas() {
     [highlightedNodeIds]
   );
 
-  const handleNodeHover = useCallback(
-    (node: GraphNode | null) => {
-      hoverNodeRef.current = node;
-      setHoveredNode(node);
-      if (!node || node.x === undefined || node.y === undefined || !graphRef.current) {
-        setHoverScreen(null);
-        return;
-      }
-      const p = graphRef.current.graph2ScreenCoords(node.x, node.y);
-      setHoverScreen({ x: p.x, y: p.y });
-    },
-    []
-  );
+  const handleNodeHover = useCallback((node: GraphNode | null) => {
+    hoverNodeRef.current = node;
+    setHoveredNode(node);
+    if (!node || node.x === undefined || node.y === undefined || !graphRef.current) {
+      setHoverScreen(null);
+      return;
+    }
+    const p = graphRef.current.graph2ScreenCoords(node.x, node.y);
+    hoverPosRef.current = { x: p.x, y: p.y };
+    setHoverScreen({ x: p.x, y: p.y });
+  }, []);
 
   return (
     <div className="relative flex-1 bg-[#050507]">
@@ -232,7 +253,12 @@ export function GraphCanvas() {
         ref={graphRef}
         graphData={graphData}
         nodeCanvasObject={paintNode}
-        nodePointerAreaPaint={(node: GraphNode, paintColor: string, ctx: CanvasRenderingContext2D) => {
+        nodePointerAreaPaint={(
+          node: GraphNode,
+          paintColor: string,
+          ctx: CanvasRenderingContext2D,
+          _globalScale: number
+        ) => {
           if (node.x === undefined || node.y === undefined) return;
           const id = node.id?.toString() ?? "";
           const r = id.startsWith("TYPE:") ? 8 : 4;
@@ -249,6 +275,7 @@ export function GraphCanvas() {
         onNodeHover={handleNodeHover}
         onZoom={updateHoverScreenPos}
         onZoomEnd={updateHoverScreenPos}
+        onRenderFramePost={updateHoverScreenPos}
         backgroundColor="#050507"
         cooldownTicks={100}
       />
@@ -268,7 +295,7 @@ export function GraphCanvas() {
         </div>
       )}
 
-      <GraphTypeLegend />
+      <GraphTypeLegend nodes={nodes} />
 
       {selectedNode && (
         <NodeDetail

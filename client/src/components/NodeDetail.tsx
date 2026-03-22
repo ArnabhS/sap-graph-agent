@@ -103,7 +103,7 @@ export function NodeDetail({ node, connectionCount, onClose }: NodeDetailProps) 
           <button
             type="button"
             onClick={() => void copyId()}
-            className="group mt-0.5 w-full text-left font-mono text-xs text-zinc-500 transition-colors hover:text-zinc-300"
+            className="group mt-0.5 w-full cursor-pointer text-left font-mono text-xs text-zinc-500 transition-colors hover:text-zinc-300"
             title="Copy id"
           >
             <span className="break-all">{node.id}</span>
