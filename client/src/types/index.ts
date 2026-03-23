@@ -48,11 +48,6 @@ export interface WSResponse {
   messages?: ChatMessage[];
 }
 
-export interface ModelOption {
-  id: string;
-  name: string;
-}
-
 export const NODE_COLORS: Record<string, string> = {
   SalesOrder: "#3b82f6",
   SalesOrderItem: "#60a5fa",

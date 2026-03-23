@@ -8,6 +8,20 @@ import type { GraphEdge, GraphNode } from "../types";
 import { NODE_COLORS } from "../types";
 import { formatNodeType } from "../utils/formatters";
 
+function useContainerSize(ref: React.RefObject<HTMLDivElement | null>) {
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  useEffect(() => {
+    if (!ref.current) return;
+    const ro = new ResizeObserver((entries) => {
+      const { width, height } = entries[0].contentRect;
+      setSize({ width, height });
+    });
+    ro.observe(ref.current);
+    return () => ro.disconnect();
+  }, [ref]);
+  return size;
+}
+
 function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
   if (!m) return null;
@@ -37,18 +51,34 @@ function GraphTypeLegend({ nodes }: { nodes: GraphNode[] }) {
   }, [nodes]);
 
   return (
-    <div className="pointer-events-none absolute bottom-4 left-4 z-10 max-h-48 max-w-[min(100%,240px)] overflow-y-auto rounded-xl border border-zinc-700/40 bg-zinc-950/70 px-3 py-2 shadow-lg backdrop-blur-xl">
-      <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
-        Types
+    <div
+      className="pointer-events-none absolute bottom-4 left-4 z-10 max-h-52 max-w-[200px] overflow-y-auto rounded-xl px-3 py-2.5"
+      style={{
+        background: "rgba(255,255,255,0.88)",
+        border: "1px solid #e8e4db",
+        backdropFilter: "blur(8px)",
+        boxShadow: "0 2px 12px rgba(24,19,15,0.08)",
+      }}
+    >
+      <p
+        className="mb-2 text-[9px] font-semibold uppercase tracking-widest"
+        style={{ color: "#8a8078" }}
+      >
+        Node types
       </p>
-      <ul className="space-y-1">
+      <ul className="space-y-1.5">
         {entries.map(([type, color]) => (
-          <li key={type} className="flex items-center gap-2 text-[11px] text-zinc-400">
+          <li key={type} className="flex items-center gap-2">
             <span
-              className="h-2 w-2 shrink-0 rounded-full shadow-[0_0_10px_currentColor]"
-              style={{ color, backgroundColor: color }}
+              className="h-2 w-2 shrink-0 rounded-full"
+              style={{ backgroundColor: color, boxShadow: `0 0 6px ${color}88` }}
             />
-            <span className="min-w-0 truncate font-mono">{type}</span>
+            <span
+              className="min-w-0 truncate text-[11px]"
+              style={{ color: "#18130f", fontFamily: "'JetBrains Mono', monospace" }}
+            >
+              {type}
+            </span>
           </li>
         ))}
       </ul>
@@ -68,6 +98,8 @@ export function GraphCanvas() {
   } = useGraphStore();
   const { fetchSummary, expandType, expandNode, fetchNodeDetail } = useGraph();
   const graphRef = useRef<ForceGraphMethods<GraphNode, GraphEdge>>(undefined);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const { width: canvasWidth, height: canvasHeight } = useContainerSize(containerRef);
 
   useEffect(() => {
     void fetchSummary();
@@ -95,9 +127,7 @@ export function GraphCanvas() {
 
   const updateHoverScreenPos = useCallback(() => {
     const n = hoverNodeRef.current;
-    if (!n || n.x === undefined || n.y === undefined || !graphRef.current) {
-      return;
-    }
+    if (!n || n.x === undefined || n.y === undefined || !graphRef.current) return;
     const p = graphRef.current.graph2ScreenCoords(n.x, n.y);
     const { x: lx, y: ly } = hoverPosRef.current;
     if (Math.abs(p.x - lx) < 0.25 && Math.abs(p.y - ly) < 0.25) return;
@@ -122,9 +152,7 @@ export function GraphCanvas() {
       const nid = String(node.id ?? "");
       if (nid.startsWith("TYPE:")) {
         const nodeType = nid.replace("TYPE:", "");
-        if (!expandedTypes.has(nodeType)) {
-          expandType(nodeType);
-        }
+        if (!expandedTypes.has(nodeType)) expandType(nodeType);
         return;
       }
       const [detail, neighborsRes] = await Promise.all([
@@ -140,9 +168,7 @@ export function GraphCanvas() {
   const expandNeighbors = useCallback(
     (node: GraphNode) => {
       const nid = String(node.id ?? "");
-      if (!nid.startsWith("TYPE:")) {
-        expandNode(nid);
-      }
+      if (!nid.startsWith("TYPE:")) expandNode(nid);
     },
     [expandNode]
   );
@@ -165,10 +191,12 @@ export function GraphCanvas() {
     [expandNeighbors, runNodeSelect]
   );
 
-  const graphData = {
+  // Memoize by nodes/edges identity only — hoveredNode state changes must NOT recreate
+  // this object, otherwise force-graph restarts the physics simulation on every hover.
+  const graphData = useMemo(() => ({
     nodes: nodes.map((n) => ({ ...n })),
     links: edges.map((e) => ({ source: e.source, target: e.target, type: e.type })),
-  };
+  }), [nodes, edges]);
 
   const paintNode = useCallback(
     (node: GraphNode, ctx: CanvasRenderingContext2D, globalScale: number) => {
@@ -182,12 +210,12 @@ export function GraphCanvas() {
       const rgb = hexToRgb(color);
 
       const glowLayers = [
-        { extra: 22, alpha: 0.028 },
-        { extra: 16, alpha: 0.045 },
-        { extra: 12, alpha: 0.065 },
-        { extra: 8, alpha: 0.095 },
-        { extra: 5, alpha: 0.13 },
-        { extra: 3, alpha: 0.17 },
+        { extra: 18, alpha: 0.06 },
+        { extra: 13, alpha: 0.1 },
+        { extra: 9, alpha: 0.15 },
+        { extra: 6, alpha: 0.2 },
+        { extra: 4, alpha: 0.28 },
+        { extra: 2, alpha: 0.35 },
       ];
 
       if (isHighlighted) {
@@ -215,7 +243,7 @@ export function GraphCanvas() {
         ctx.font = `${fontPx}px sans-serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "top";
-        ctx.fillStyle = "#e4e4e7";
+        ctx.fillStyle = "#18130f";
         ctx.fillText(String(node.label), node.x, node.y + radius + 2);
       }
     },
@@ -223,8 +251,22 @@ export function GraphCanvas() {
   );
 
   const handleNodeHover = useCallback((node: GraphNode | null) => {
+    // Unpin the previously hovered node so simulation can resume naturally
+    const prev = hoverNodeRef.current;
+    if (prev && prev !== node) {
+      (prev as any).fx = undefined;
+      (prev as any).fy = undefined;
+    }
+
+    // Pin the newly hovered node in place so it doesn't drift while the user aims
+    if (node && node.x !== undefined && node.y !== undefined) {
+      (node as any).fx = node.x;
+      (node as any).fy = node.y;
+    }
+
     hoverNodeRef.current = node;
     setHoveredNode(node);
+
     if (!node || node.x === undefined || node.y === undefined || !graphRef.current) {
       setHoverScreen(null);
       return;
@@ -235,16 +277,30 @@ export function GraphCanvas() {
   }, []);
 
   return (
-    <div className="relative flex-1 bg-[#050507]">
+    <div ref={containerRef} className="relative flex-1 overflow-hidden" style={{ background: "#f5f4f0" }}>
+      {/* Loading overlay */}
       {loading && (
         <div
           className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center"
           aria-busy="true"
           aria-label="Loading graph"
         >
-          <div className="flex flex-col items-center gap-3 rounded-xl border border-zinc-800/60 bg-zinc-950/80 px-5 py-4 shadow-xl backdrop-blur-sm">
-            <div className="h-8 w-8 animate-spin rounded-full border-2 border-zinc-700 border-t-zinc-300" />
-            <span className="text-xs font-medium tracking-wide text-zinc-500">Loading</span>
+          <div
+            className="flex flex-col items-center gap-3 rounded-2xl px-6 py-5"
+            style={{
+              background: "rgba(249,248,245,0.92)",
+              border: "1px solid rgba(232,228,219,0.9)",
+              backdropFilter: "blur(12px)",
+              boxShadow: "0 8px 32px rgba(24,19,15,0.15)",
+            }}
+          >
+            <div
+              className="h-7 w-7 animate-spin rounded-full border-2"
+              style={{ borderColor: "#e8e4db", borderTopColor: "#0d7377" }}
+            />
+            <span className="text-xs font-medium" style={{ color: "#18130f" }}>
+              Building graph…
+            </span>
           </div>
         </div>
       )}
@@ -252,12 +308,13 @@ export function GraphCanvas() {
       <ForceGraph2D
         ref={graphRef}
         graphData={graphData}
+        width={canvasWidth || undefined}
+        height={canvasHeight || undefined}
         nodeCanvasObject={paintNode}
         nodePointerAreaPaint={(
           node: GraphNode,
           paintColor: string,
           ctx: CanvasRenderingContext2D,
-          _globalScale: number
         ) => {
           if (node.x === undefined || node.y === undefined) return;
           const id = node.id?.toString() ?? "";
@@ -267,8 +324,8 @@ export function GraphCanvas() {
           ctx.fillStyle = paintColor;
           ctx.fill();
         }}
-        linkColor={() => "#27272a"}
-        linkWidth={0.5}
+        linkColor={() => "#c8c3b8"}
+        linkWidth={0.8}
         linkDirectionalArrowLength={3}
         linkDirectionalArrowRelPos={1}
         onNodeClick={handleNodeClick}
@@ -276,17 +333,28 @@ export function GraphCanvas() {
         onZoom={updateHoverScreenPos}
         onZoomEnd={updateHoverScreenPos}
         onRenderFramePost={updateHoverScreenPos}
-        backgroundColor="#050507"
-        cooldownTicks={100}
+        backgroundColor="#f5f4f0"
+        cooldownTicks={120}
+        d3AlphaDecay={0.04}
+        d3VelocityDecay={0.4}
       />
 
+      {/* Hover tooltip — light themed */}
       {hoveredNode && hoverScreen && (
         <div
-          className="pointer-events-none absolute z-20 max-w-[min(90vw,240px)] -translate-x-1/2 -translate-y-[calc(100%+8px)] rounded-lg border border-zinc-700/50 bg-zinc-950/90 px-2.5 py-1.5 text-[11px] font-medium text-zinc-200 shadow-lg backdrop-blur-md"
-          style={{ left: hoverScreen.x, top: hoverScreen.y }}
+          className="pointer-events-none absolute z-20 max-w-[min(90vw,200px)] -translate-x-1/2 -translate-y-[calc(100%+8px)] rounded-lg px-2.5 py-1.5 text-[11px] font-medium"
+          style={{
+            left: hoverScreen.x,
+            top: hoverScreen.y,
+            background: "rgba(249,248,245,0.95)",
+            border: "1px solid var(--border)",
+            color: "var(--text)",
+            backdropFilter: "blur(8px)",
+            boxShadow: "0 4px 12px rgba(24,19,15,0.12)",
+          }}
         >
           {hoveredNode.id?.toString().startsWith("TYPE:") ? (
-            <span className="font-mono text-zinc-300">
+            <span style={{ fontFamily: "'JetBrains Mono', monospace" }}>
               {formatNodeType(String(hoveredNode.id).replace(/^TYPE:/, ""))}
             </span>
           ) : (

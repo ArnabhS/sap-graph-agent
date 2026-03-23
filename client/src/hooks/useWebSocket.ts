@@ -17,8 +17,9 @@ export function useWebSocket() {
     setStreaming,
     setMessages,
     sessionId,
-    selectedModel,
   } = useChatStore();
+
+  const MODEL = "anthropic/claude-3.5-haiku";
   const { setHighlights } = useGraphStore();
 
   // Keep ref in sync to avoid reconnection loops from sessionId state changes
@@ -109,12 +110,12 @@ export function useWebSocket() {
         JSON.stringify({
           type: "query",
           message,
-          model: selectedModel,
+          model: MODEL,
           conversation_id: crypto.randomUUID(),
         })
       );
     },
-    [addMessage, setStreaming, selectedModel]
+    [addMessage, setStreaming]
   );
 
   return { sendQuery, isConnected: wsRef.current?.readyState === WebSocket.OPEN };

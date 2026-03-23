@@ -9,51 +9,35 @@ interface NodeDetailProps {
 }
 
 const HIDDEN_KEYS = new Set([
-  "id",
-  "type",
-  "color",
-  "label",
-  "x",
-  "y",
-  "vx",
-  "vy",
-  "fx",
-  "fy",
-  "count",
-  "__indexColor",
-  "index",
+  "id", "type", "color", "label", "x", "y",
+  "vx", "vy", "fx", "fy", "count", "__indexColor", "index",
 ]);
+
 const MAX_VISIBLE_FIELDS = 10;
-const CONNECTION_DOTS = 12;
+const CONNECTION_DOTS = 10;
 
-function ConnectionViz({
-  count,
-  accent,
-}: {
-  count: number;
-  accent: string;
-}) {
+function ConnectionViz({ count, accent }: { count: number; accent: string }) {
   const filled = Math.min(CONNECTION_DOTS, Math.max(0, count));
-
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-1.5" aria-hidden>
+      <div className="flex items-center gap-1" aria-hidden>
         {Array.from({ length: CONNECTION_DOTS }, (_, i) => (
           <span
             key={i}
             className="h-1.5 flex-1 min-w-0 rounded-full transition-colors duration-200"
             style={{
-              backgroundColor:
-                i < filled ? accent : "rgba(63, 63, 70, 0.45)",
-              boxShadow:
-                i < filled ? `0 0 6px ${accent}55` : undefined,
+              backgroundColor: i < filled ? accent : "#e8e4db",
+              boxShadow: i < filled ? `0 0 4px ${accent}55` : undefined,
             }}
           />
         ))}
       </div>
-      <div className="flex items-center justify-end gap-2 text-zinc-500">
-        <span className="font-mono tabular-nums text-zinc-400">{count}</span>
-      </div>
+      <p
+        className="text-right tabular-nums text-xs"
+        style={{ color: "#8a8078", fontFamily: "'JetBrains Mono', monospace" }}
+      >
+        {count} connections
+      </p>
     </div>
   );
 }
@@ -63,7 +47,7 @@ export function NodeDetail({ node, connectionCount, onClose }: NodeDetailProps) 
   const visibleFields = fields.slice(0, MAX_VISIBLE_FIELDS);
   const hiddenCount = fields.length - visibleFields.length;
 
-  const accent = node.color ?? "#71717a";
+  const accent = node.color ?? "#0d7377";
   const [mounted, setMounted] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -84,64 +68,112 @@ export function NodeDetail({ node, connectionCount, onClose }: NodeDetailProps) 
 
   return (
     <div
-      className={`absolute top-4 left-4 z-20 w-80 overflow-hidden rounded-2xl border border-zinc-700/50 bg-zinc-900/90 shadow-2xl backdrop-blur-xl transition-all duration-300 ease-out ${
+      className={`absolute top-4 left-4 z-20 w-80 overflow-hidden rounded-2xl shadow-2xl transition-all duration-300 ease-out ${
         mounted ? "translate-y-0 opacity-100" : "-translate-y-1 opacity-0"
       }`}
+      style={{
+        background: "var(--surface)",
+        border: "1px solid var(--border)",
+        boxShadow: "0 8px 40px rgba(24,19,15,0.12), 0 2px 8px rgba(24,19,15,0.06)",
+      }}
     >
+      {/* Colored accent bar */}
       <div
         className="h-1 w-full"
         style={{
           background: `linear-gradient(90deg, ${accent}, ${accent}99, transparent)`,
-          boxShadow: `0 0 20px ${accent}44`,
         }}
       />
-      <div className="flex items-center justify-between border-b border-zinc-800/50 px-4 py-3">
+
+      {/* Header */}
+      <div
+        className="flex items-center justify-between px-4 py-3"
+        style={{ borderBottom: "1px solid var(--border-soft)" }}
+      >
         <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-semibold text-zinc-100">
+          <h3
+            className="text-sm font-semibold leading-none"
+            style={{ color: "var(--text)", letterSpacing: "-0.01em" }}
+          >
             {formatNodeType(node.type)}
           </h3>
           <button
             type="button"
             onClick={() => void copyId()}
-            className="group mt-0.5 w-full cursor-pointer text-left font-mono text-xs text-zinc-500 transition-colors hover:text-zinc-300"
-            title="Copy id"
+            className="group mt-1 flex items-center gap-1.5 text-left"
+            title="Copy ID"
           >
-            <span className="break-all">{node.id}</span>
-            <span className="ml-2 inline-block text-[10px] uppercase tracking-wide text-zinc-600 group-hover:text-zinc-400">
-              {copied ? "Copied" : "Copy"}
+            <span
+              className="break-all text-[11px]"
+              style={{
+                color: "var(--text-muted)",
+                fontFamily: "'JetBrains Mono', monospace",
+              }}
+            >
+              {node.id}
+            </span>
+            <span
+              className="shrink-0 rounded px-1 py-0.5 text-[9px] font-medium uppercase tracking-wide transition-colors"
+              style={{
+                background: copied ? "#e0f4f3" : "var(--cream)",
+                color: copied ? "var(--accent)" : "var(--text-faint)",
+                border: "1px solid var(--border)",
+              }}
+            >
+              {copied ? "✓" : "copy"}
             </span>
           </button>
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="shrink-0 text-lg leading-none text-zinc-500 transition-colors hover:text-zinc-300"
+          className="ml-3 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-lg leading-none transition-colors"
+          style={{ color: "var(--text-muted)", background: "var(--cream)" }}
           aria-label="Close"
         >
           ×
         </button>
       </div>
-      <div className="max-h-72 space-y-1.5 overflow-y-auto px-4 py-3 text-xs">
+
+      {/* Fields */}
+      <div className="max-h-64 space-y-1.5 overflow-y-auto px-4 py-3 text-xs">
         {visibleFields.map(([key, value]) => (
           <div key={key} className="flex justify-between gap-3">
-            <span className="shrink-0 text-zinc-500">{key}</span>
-            <span className="truncate text-right font-mono text-zinc-300">
+            <span style={{ color: "var(--text-muted)", flexShrink: 0 }}>{key}</span>
+            <span
+              className="truncate text-right"
+              style={{
+                color: "var(--text)",
+                fontFamily: "'JetBrains Mono', monospace",
+                fontSize: "0.7rem",
+              }}
+            >
               {typeof value === "object" ? JSON.stringify(value) : String(value ?? "—")}
             </span>
           </div>
         ))}
         {hiddenCount > 0 && (
-          <p className="pt-1 italic text-zinc-600">+{hiddenCount} more fields</p>
+          <p className="pt-1 text-[11px] italic" style={{ color: "var(--text-faint)" }}>
+            +{hiddenCount} more fields
+          </p>
         )}
       </div>
-      <div className="border-t border-zinc-800/50 px-4 py-3 text-xs text-zinc-500">
-        <p className="mb-2 font-medium uppercase tracking-wide text-zinc-600">
+
+      {/* Connections */}
+      <div
+        className="px-4 py-3 text-xs"
+        style={{ borderTop: "1px solid var(--border-soft)" }}
+      >
+        <p
+          className="mb-2 text-[10px] font-semibold uppercase tracking-wider"
+          style={{ color: "var(--text-faint)" }}
+        >
           Connections
         </p>
         {connectionCount !== undefined ? (
           <ConnectionViz count={connectionCount} accent={accent} />
         ) : (
-          <span className="text-zinc-600">—</span>
+          <span style={{ color: "var(--text-faint)" }}>—</span>
         )}
       </div>
     </div>

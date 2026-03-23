@@ -1,4 +1,10 @@
-import { useRef, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useRef,
+  useEffect,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { useChatStore } from "../stores/chatStore";
 import { useWebSocket } from "../hooks/useWebSocket";
 import { ChatMessage } from "./ChatMessage";
@@ -6,49 +12,80 @@ import { ChatMessage } from "./ChatMessage";
 const CHAT_ANIMATIONS = `
   @keyframes chat-dot {
     0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
-    40% { opacity: 1; transform: translateY(-2px); }
+    40%            { opacity: 1;    transform: translateY(-2px); }
   }
-  @keyframes chat-cursor-blink {
+  @keyframes cursor-blink {
     0%, 49% { opacity: 1; }
-    50%, 100% { opacity: 0; }
+    50%, 100%{ opacity: 0; }
   }
 `;
 
-function WelcomeGraphGlyph() {
+function WelcomeState() {
   return (
-    <div className="relative mx-auto mb-4 flex h-16 w-16 items-center justify-center">
+    <div className="flex flex-1 items-center justify-center px-6">
       <div
-        className="pointer-events-none absolute inset-0 rounded-2xl bg-gradient-to-br from-teal-500/10 via-zinc-900/40 to-cyan-950/30 shadow-[inset_0_0_0_1px_rgba(45,212,191,0.12)]"
-        aria-hidden
-      />
-      <svg
-        viewBox="0 0 64 64"
-        className="relative h-11 w-11 text-teal-400/90"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.25"
-        strokeLinecap="round"
-        aria-hidden
+        className="w-full max-w-[270px] rounded-2xl p-6 text-center"
+        style={{
+          background: "var(--surface)",
+          border: "1px solid var(--border)",
+          boxShadow: "0 2px 16px rgba(24,19,15,0.05)",
+        }}
       >
-        <circle cx="12" cy="20" r="5" className="fill-teal-500/15" />
-        <circle cx="52" cy="16" r="5" className="fill-teal-500/15" />
-        <circle cx="36" cy="48" r="6" className="fill-teal-500/20" />
-        <circle cx="14" cy="46" r="4" className="fill-teal-500/10" />
-        <path d="M17 20 L31 44" opacity="0.55" />
-        <path d="M47 19 L40 43" opacity="0.55" />
-        <path d="M18 45 L30 48" opacity="0.4" />
-        <path d="M12 25 L48 18" opacity="0.35" />
-      </svg>
-      <div className="absolute -bottom-1 flex gap-1" aria-hidden>
-        {[0, 1, 2].map((i) => (
-          <span
-            key={i}
-            className="h-1 w-1 rounded-full bg-teal-400/70"
-            style={{
-              animation: `chat-dot 1.2s ease-in-out ${i * 0.15}s infinite`,
-            }}
-          />
-        ))}
+        {/* Graph glyph */}
+        <div
+          className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl"
+          style={{ background: "var(--accent-light)", border: "1px solid rgba(13,115,119,0.2)" }}
+        >
+          <svg
+            viewBox="0 0 56 56"
+            className="h-9 w-9"
+            fill="none"
+            stroke="var(--accent)"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+            aria-hidden
+          >
+            <circle cx="11" cy="17" r="5" fill="var(--accent)" fillOpacity="0.12" />
+            <circle cx="46" cy="13" r="5" fill="var(--accent)" fillOpacity="0.12" />
+            <circle cx="33" cy="43" r="6" fill="var(--accent)" fillOpacity="0.15" />
+            <circle cx="13" cy="41" r="4" fill="var(--accent)" fillOpacity="0.08" />
+            <path d="M16 17 L28 39" opacity="0.5" />
+            <path d="M41 16 L36 38" opacity="0.5" />
+            <path d="M17 40 L27 43" opacity="0.4" />
+            <path d="M11 22 L42 16" opacity="0.3" />
+          </svg>
+        </div>
+
+        <p
+          className="text-sm font-semibold"
+          style={{ color: "var(--text)", letterSpacing: "-0.01em" }}
+        >
+          Graph Agent
+        </p>
+        <p
+          className="mt-1.5 text-xs leading-relaxed"
+          style={{ color: "var(--text-muted)" }}
+        >
+          Ask about orders, deliveries, billing, or payments.{" "}
+          <span style={{ color: "var(--accent)", fontStyle: "italic" }}>
+            &ldquo;Which products have the most billing documents?&rdquo;
+          </span>
+        </p>
+
+        {/* Animated dots */}
+        <div className="mt-4 flex justify-center gap-1.5" aria-hidden>
+          {[0, 1, 2].map((i) => (
+            <span
+              key={i}
+              className="h-1.5 w-1.5 rounded-full"
+              style={{
+                background: "var(--accent)",
+                opacity: 0.35,
+                animation: `chat-dot 1.4s ease-in-out ${i * 0.18}s infinite`,
+              }}
+            />
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -57,12 +94,20 @@ function WelcomeGraphGlyph() {
 function StatusChip({ children }: { children: ReactNode }) {
   return (
     <div className="flex justify-center py-1">
-      <span className="inline-flex items-center gap-2 rounded-full border border-zinc-800/80 bg-zinc-900/60 px-3 py-1.5 text-xs text-zinc-500">
+      <span
+        className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs"
+        style={{
+          background: "var(--cream)",
+          border: "1px solid var(--border)",
+          color: "var(--text-muted)",
+        }}
+      >
         <span
-          className="h-3.5 w-3.5 shrink-0 rounded-full border-2 border-zinc-600 border-t-teal-400/90 animate-spin"
+          className="h-3 w-3 shrink-0 animate-spin rounded-full border-2"
+          style={{ borderColor: "var(--border)", borderTopColor: "var(--accent)" }}
           aria-hidden
         />
-        <span className="text-zinc-400">{children}</span>
+        {children}
       </span>
     </div>
   );
@@ -89,9 +134,7 @@ export function ChatPanel() {
     }
   }, []);
 
-  const handleResumeSession = () => {
-    setShowResumeBanner(false);
-  };
+  const handleResumeSession = () => setShowResumeBanner(false);
 
   const handleNewSession = () => {
     localStorage.removeItem("sap_session_id");
@@ -113,40 +156,64 @@ export function ChatPanel() {
   };
 
   return (
-    <div className="flex w-[340px] shrink-0 flex-col border-l border-zinc-800/50 bg-zinc-950/60 backdrop-blur-sm">
+    <div
+      className="flex w-[340px] shrink-0 flex-col"
+      style={{
+        background: "var(--cream)",
+        borderLeft: "1px solid var(--border)",
+      }}
+    >
       <style>{CHAT_ANIMATIONS}</style>
-      <div className="relative overflow-hidden border-b border-zinc-800/50 px-4 py-3">
-        <div
-          className="pointer-events-none absolute inset-0 opacity-[0.35]"
-          style={{
-            backgroundImage:
-              "repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(255,255,255,0.03) 2px, rgba(255,255,255,0.03) 3px)",
-          }}
-          aria-hidden
-        />
-        <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-teal-500/35 to-transparent"
-          aria-hidden
-        />
-        <h2 className="relative text-sm font-semibold tracking-tight text-zinc-100">Chat with Graph</h2>
-        <p className="relative mt-0.5 text-xs text-zinc-500">Order to Cash</p>
+
+      {/* Panel header */}
+      <div
+        className="relative px-5 py-3.5"
+        style={{
+          background: "var(--surface)",
+          borderBottom: "1px solid var(--border)",
+        }}
+      >
+        <h2
+          className="text-sm font-semibold leading-none"
+          style={{ color: "var(--text)", letterSpacing: "-0.01em" }}
+        >
+          Chat with Graph
+        </h2>
+        <p className="mt-0.5 text-xs" style={{ color: "var(--text-muted)" }}>
+          Order to Cash
+        </p>
       </div>
 
+      {/* Session resume banner */}
       {showResumeBanner && (
-        <div className="border-b border-teal-900/30 bg-gradient-to-r from-teal-950/35 via-zinc-950/40 to-zinc-950/30 px-4 py-3">
-          <p className="mb-2 text-xs text-zinc-300">Continue previous session?</p>
+        <div
+          className="px-5 py-3.5"
+          style={{
+            background: "var(--accent-light)",
+            borderBottom: "1px solid rgba(13,115,119,0.2)",
+          }}
+        >
+          <p className="mb-2.5 text-xs font-medium" style={{ color: "var(--accent-hover)" }}>
+            Continue previous session?
+          </p>
           <div className="flex gap-2">
             <button
               type="button"
               onClick={handleResumeSession}
-              className="rounded-lg bg-teal-700/90 px-3 py-1 text-xs text-white transition-colors hover:bg-teal-600"
+              className="rounded-lg px-3 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-90"
+              style={{ background: "var(--accent)" }}
             >
               Yes, continue
             </button>
             <button
               type="button"
               onClick={handleNewSession}
-              className="rounded-lg bg-zinc-800 px-3 py-1 text-xs text-zinc-300 transition-colors hover:bg-zinc-700"
+              className="rounded-lg px-3 py-1.5 text-xs font-medium transition-colors"
+              style={{
+                background: "var(--surface)",
+                border: "1px solid var(--border)",
+                color: "var(--text-muted)",
+              }}
             >
               New session
             </button>
@@ -154,39 +221,47 @@ export function ChatPanel() {
         </div>
       )}
 
-      {messages.length === 0 && !isStreaming && !showResumeBanner && (
-        <div className="flex flex-1 items-center justify-center px-6">
-          <div className="text-center">
-            <WelcomeGraphGlyph />
-            <p className="text-sm text-zinc-400">Graph Agent</p>
-            <p className="mt-1.5 text-xs leading-relaxed text-zinc-600">
-              Ask questions about the Order to Cash process. Try &quot;Which products have the most billing
-              documents?&quot;
-            </p>
-          </div>
-        </div>
-      )}
-
-      {(messages.length > 0 || isStreaming) && (
-        <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
+      {/* Welcome or messages */}
+      {messages.length === 0 && !isStreaming && !showResumeBanner ? (
+        <WelcomeState />
+      ) : (
+        <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
           {messages.map((msg) => (
             <ChatMessage key={msg.id} message={msg} />
           ))}
 
+          {/* Streaming bubble */}
           {isStreaming && streamingContent && (
             <div className="flex justify-start">
-              <div className="flex max-w-[85%] gap-2.5">
+              <div className="flex max-w-[88%] gap-2.5 items-start">
                 <div
-                  className="mb-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-zinc-600/50 bg-gradient-to-br from-zinc-800/90 to-zinc-900/90 text-[11px] font-semibold uppercase tracking-widest text-teal-400/95 shadow-[0_0_0_1px_rgba(45,212,191,0.12)]"
+                  className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold tracking-wide select-none"
+                  style={{
+                    background: "var(--accent-light)",
+                    color: "var(--accent)",
+                    border: "1px solid rgba(13,115,119,0.25)",
+                  }}
                   aria-hidden
                 >
                   A
                 </div>
-                <div className="min-w-0 rounded-2xl rounded-bl-md border border-zinc-700/35 bg-zinc-900/55 px-4 py-2.5 text-sm leading-relaxed text-zinc-200 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+                <div
+                  className="min-w-0 rounded-2xl px-4 py-2.5 text-sm leading-relaxed"
+                  style={{
+                    background: "var(--surface)",
+                    color: "var(--text)",
+                    border: "1px solid var(--border)",
+                    borderRadius: "18px 18px 18px 6px",
+                    boxShadow: "0 1px 4px rgba(24,19,15,0.05)",
+                  }}
+                >
                   <p className="whitespace-pre-wrap">{streamingContent}</p>
                   <span
-                    className="ml-0.5 inline-block h-[1em] w-[2px] translate-y-[2px] bg-teal-400/90 align-text-bottom"
-                    style={{ animation: "chat-cursor-blink 1s step-end infinite" }}
+                    className="ml-0.5 inline-block h-[1em] w-[2px] translate-y-[2px] align-text-bottom"
+                    style={{
+                      background: "var(--accent)",
+                      animation: "cursor-blink 0.9s step-end infinite",
+                    }}
                     aria-hidden
                   />
                 </div>
@@ -194,29 +269,67 @@ export function ChatPanel() {
             </div>
           )}
 
-          {statusMessage && !streamingContent && <StatusChip>{statusMessage}</StatusChip>}
+          {statusMessage && !streamingContent && (
+            <StatusChip>{statusMessage}</StatusChip>
+          )}
 
           <div ref={messagesEndRef} />
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="border-t border-zinc-800/50 p-3">
+      {/* Input form */}
+      <form
+        onSubmit={handleSubmit}
+        className="p-3"
+        style={{
+          background: "var(--surface)",
+          borderTop: "1px solid var(--border)",
+        }}
+      >
         <div className="flex gap-2">
           <input
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask about orders, billing, deliveries, or customers…"
+            placeholder="Ask about orders, deliveries, customers…"
             disabled={isStreaming}
-            className="flex-1 rounded-xl border border-zinc-700/45 bg-zinc-900/80 px-4 py-2.5 text-sm text-zinc-200 outline-none transition-colors placeholder:text-zinc-600 focus:border-teal-500/40 disabled:opacity-50"
+            className="flex-1 rounded-xl px-4 py-2.5 text-sm outline-none transition-all disabled:opacity-50"
+            style={{
+              background: "var(--cream)",
+              border: "1px solid var(--border)",
+              color: "var(--text)",
+            }}
+            onFocus={(e) => {
+              e.currentTarget.style.borderColor = "var(--accent)";
+              e.currentTarget.style.boxShadow = "0 0 0 3px rgba(13,115,119,0.08)";
+            }}
+            onBlur={(e) => {
+              e.currentTarget.style.borderColor = "var(--border)";
+              e.currentTarget.style.boxShadow = "none";
+            }}
           />
           <button
             type="submit"
             disabled={isStreaming || !input.trim()}
             aria-label="Send message"
-            className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-teal-600 to-teal-800 text-white shadow-[0_0_0_1px_rgba(45,212,191,0.15)] transition-[transform,box-shadow] hover:shadow-[0_4px_20px_-6px_rgba(45,212,191,0.35)] disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500 disabled:shadow-none"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-all disabled:cursor-not-allowed disabled:opacity-40"
+            style={{ background: "var(--accent)", color: "#fff" }}
+            onMouseEnter={(e) => {
+              if (!e.currentTarget.disabled)
+                e.currentTarget.style.background = "var(--accent-hover)";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = "var(--accent)";
+            }}
           >
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+            <svg
+              viewBox="0 0 24 24"
+              className="h-4 w-4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden
+            >
               <path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>

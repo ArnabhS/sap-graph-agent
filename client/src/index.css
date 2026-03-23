@@ -1,8 +1,27 @@
-@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap");
 @import "tailwindcss";
 
+:root {
+  --cream: #f9f8f5;
+  --surface: #ffffff;
+  --border: #e8e4db;
+  --border-soft: #f0ede6;
+  --text: #18130f;
+  --text-muted: #8a8078;
+  --text-faint: #b5afa6;
+  --accent: #0d7377;
+  --accent-hover: #0a5f63;
+  --accent-light: #e0f4f3;
+}
+
+html,
 body {
-  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  background: var(--cream);
+  color: var(--text);
+}
+
+body {
+  font-family: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -10,11 +29,12 @@ body {
 code,
 pre,
 .font-mono {
-  font-family: "JetBrains Mono", monospace;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
 }
 
 ::-webkit-scrollbar {
-  width: 4px;
+  width: 3px;
+  height: 3px;
 }
 
 ::-webkit-scrollbar-track {
@@ -22,10 +42,10 @@ pre,
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #27272a;
-  border-radius: 2px;
+  background: var(--border);
+  border-radius: 99px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3f3f46;
+  background: #ccc8bf;
 }

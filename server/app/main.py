@@ -1,7 +1,7 @@
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import router as api_router
@@ -47,5 +47,5 @@ app.include_router(api_router)
 
 
 @app.websocket("/ws/chat")
-async def ws_chat(websocket):
+async def ws_chat(websocket: WebSocket):
     await websocket_handler(websocket)

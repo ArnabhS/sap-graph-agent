@@ -8,7 +8,6 @@ interface ChatState {
   currentSql: string | null;
   statusMessage: string | null;
   sessionId: string | null;
-  selectedModel: string;
 
   addMessage: (message: ChatMessage) => void;
   appendStreamToken: (token: string) => void;
@@ -16,7 +15,6 @@ interface ChatState {
   setSql: (sql: string | null) => void;
   setStatus: (status: string | null) => void;
   setSessionId: (id: string) => void;
-  setSelectedModel: (model: string) => void;
   setStreaming: (streaming: boolean) => void;
   setMessages: (messages: ChatMessage[]) => void;
   clearMessages: () => void;
@@ -29,7 +27,6 @@ export const useChatStore = create<ChatState>((set) => ({
   currentSql: null,
   statusMessage: null,
   sessionId: localStorage.getItem("sap_session_id"),
-  selectedModel: "minimax/minimax-m2.5:free",
 
   addMessage: (message) =>
     set((state) => ({ messages: [...state.messages, message] })),
@@ -66,8 +63,6 @@ export const useChatStore = create<ChatState>((set) => ({
     localStorage.setItem("sap_session_id", id);
     set({ sessionId: id });
   },
-
-  setSelectedModel: (model) => set({ selectedModel: model }),
 
   setStreaming: (streaming) => set({ isStreaming: streaming }),
 

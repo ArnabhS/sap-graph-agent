@@ -98,19 +98,18 @@ async def websocket_handler(websocket: WebSocket):
 
             try:
                 final_state = None
-                async for chunk in agent_graph.astream(
+                async for event_type, event_data in agent_graph.astream(
                     initial_state,
                     stream_mode=["updates", "messages"],
-                    version="v2",
                 ):
-                    if chunk["type"] == "updates":
-                        node_updates = chunk["data"]
-                        for node_name, update in node_updates.items():
+                    if event_type == "updates":
+                        for node_name, update in event_data.items():
                             if node_name == "router":
                                 intent = update.get("intent", "")
                                 status_map = {
                                     "sql_query": ("generating_sql", "Generating SQL query..."),
                                     "graph_traversal": ("traversing", "Analyzing graph relationships..."),
+                                    "conversational": ("thinking", ""),
                                     "rejected": ("rejected", ""),
                                 }
                                 if intent in status_map:
@@ -127,12 +126,13 @@ async def websocket_handler(websocket: WebSocket):
                             if node_name == "graph_traversal":
                                 await websocket.send_json({"type": "status", "status": "formatting", "message": "Composing answer..."})
 
-                            if node_name == "formatter" or node_name == "rejected":
+                            if node_name in ("formatter", "conversational", "rejected"):
                                 final_state = update
 
-                    elif chunk["type"] == "messages":
-                        msg_chunk, metadata = chunk["data"]
-                        if msg_chunk.content and metadata.get("langgraph_node") == "formatter":
+                    elif event_type == "messages":
+                        msg_chunk, metadata = event_data
+                        streaming_nodes = {"formatter", "conversational"}
+                        if msg_chunk.content and metadata.get("langgraph_node") in streaming_nodes:
                             await websocket.send_json({"type": "stream", "token": msg_chunk.content})
 
                 if final_state:

@@ -3,9 +3,11 @@ from langchain_openai import ChatOpenAI
 from app.core.settings import settings
 
 AVAILABLE_MODELS = {
+    "anthropic/claude-3.5-haiku": "Claude 3.5 Haiku",
+    "anthropic/claude-sonnet-4.5": "Claude Sonnet 4.5",
+    "anthropic/claude-sonnet-4.6": "Claude Sonnet 4.6",
     "minimax/minimax-m2.5:free": "MiniMax M2.5 (Free)",
     "minimax/minimax-m2.7": "MiniMax M2.7",
-    "anthropic/claude-sonnet-4.6": "Claude Sonnet 4.6",
 }
 
 

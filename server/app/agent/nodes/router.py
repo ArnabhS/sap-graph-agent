@@ -11,13 +11,15 @@ ROUTER_SYSTEM_PROMPT = """You are an intent classifier for an SAP Order-to-Cash 
 
 Classify the user's query into exactly one of these categories:
 
+- conversational: Greetings, casual messages (hi, hello, hey, thanks, bye), questions about the conversation itself (e.g. "what did I ask?", "do you remember?", "what was my first question?", "what have we discussed?"), or any follow-up that references prior dialogue rather than data.
+
 - sql_query: Questions about aggregations, counts, totals, filtering, comparisons, rankings, averages, sums, or listing specific records. Examples: "total revenue by organization", "which products have the most orders", "show orders for customer X".
 
 - graph_traversal: Questions about tracing flows, finding paths between entities, exploring relationships, checking completeness of O2C chains, or navigating connections. Examples: "trace the flow of billing document X", "find orders with incomplete deliveries", "what is connected to sales order Y".
 
-- rejected: Questions that are not related to SAP Order-to-Cash data (orders, deliveries, billing, payments, customers, products, plants, journal entries).
+- rejected: Questions completely unrelated to SAP Order-to-Cash data AND not conversational in nature. Examples: "write me a poem", "what's the weather?", "explain quantum physics".
 
-Respond with ONLY the category name: sql_query, graph_traversal, or rejected. No explanation."""
+Respond with ONLY the category name: conversational, sql_query, graph_traversal, or rejected. No explanation."""
 
 
 async def router_node(state: AgentState) -> dict:
@@ -39,7 +41,7 @@ async def router_node(state: AgentState) -> dict:
     response = await llm.ainvoke(messages)
     intent = response.content.strip().lower().replace('"', "").replace("'", "")
 
-    valid_intents = {"sql_query", "graph_traversal", "rejected"}
+    valid_intents = {"conversational", "sql_query", "graph_traversal", "rejected"}
     if intent not in valid_intents:
         logger.warning("Router returned unexpected intent '%s', defaulting to sql_query", intent)
         intent = "sql_query"
