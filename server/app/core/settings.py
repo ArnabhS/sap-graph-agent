@@ -4,7 +4,7 @@ from pydantic_settings import BaseSettings
 class Settings(BaseSettings):
     openrouter_api_key: str = ""
     redis_url: str = ""
-    data_dir: str = "/Users/arnabh/Downloads/sap-o2c-data"
+    data_dir: str = "data"
     default_model: str = "minimax/minimax-m2.5:free"
     db_path: str = "sap_o2c.db"
     sql_timeout: int = 5
