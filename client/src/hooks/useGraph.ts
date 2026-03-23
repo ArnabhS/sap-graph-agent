@@ -3,6 +3,8 @@ import { useGraphStore } from "../stores/graphStore";
 import type { GraphNode, GraphEdge } from "../types";
 import { NODE_COLORS } from "../types";
 
+const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
+
 export function useGraph() {
   const { setGraphData, addExpandedNodes, addExpandedType, setLoading } =
     useGraphStore();
@@ -10,7 +12,7 @@ export function useGraph() {
   const fetchSummary = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/graph/summary");
+      const res = await fetch(`${API_BASE}/api/graph/summary`);
       const data = await res.json();
       const nodes: GraphNode[] = data.nodes.map((n: GraphNode) => ({
         ...n,
@@ -27,7 +29,7 @@ export function useGraph() {
     async (nodeType: string) => {
       setLoading(true);
       try {
-        const res = await fetch(`/api/graph/nodes?type=${nodeType}&limit=50`);
+        const res = await fetch(`${API_BASE}/api/graph/nodes?type=${nodeType}&limit=50`);
         const data = await res.json();
         const color = NODE_COLORS[nodeType] || "#888";
         const newNodes: GraphNode[] = data.nodes.map((n: GraphNode) => ({
@@ -53,7 +55,7 @@ export function useGraph() {
     async (nodeId: string) => {
       setLoading(true);
       try {
-        const res = await fetch(`/api/graph/node/${encodeURIComponent(nodeId)}/neighbors`);
+        const res = await fetch(`${API_BASE}/api/graph/node/${encodeURIComponent(nodeId)}/neighbors`);
         const data = await res.json();
         const newNodes: GraphNode[] = data.neighbors.map((n: Record<string, unknown>) => ({
           id: n.id as string,
@@ -76,7 +78,7 @@ export function useGraph() {
   );
 
   const fetchNodeDetail = useCallback(async (nodeId: string) => {
-    const res = await fetch(`/api/graph/node/${encodeURIComponent(nodeId)}`);
+    const res = await fetch(`${API_BASE}/api/graph/node/${encodeURIComponent(nodeId)}`);
     return await res.json();
   }, []);
 
