@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     sql_timeout: int = 5
     sql_max_rows: int = 1000
     session_ttl: int = 86400  # 24 hours
+    allowed_origins: str = "*"
 
     model_config = {"env_file": ".env", "extra": "ignore"}
 

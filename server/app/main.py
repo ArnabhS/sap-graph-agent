@@ -5,6 +5,7 @@ from fastapi import FastAPI, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import router as api_router
+from app.core.settings import settings
 from app.api.websocket import init_redis, websocket_handler
 from app.core.database import close_connections, get_write_connection
 from app.graph.manager import GraphManager
@@ -36,9 +37,10 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="SAP Graph Agent", lifespan=lifespan)
 
+_origins = [o.strip() for o in settings.allowed_origins.split(",")]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
