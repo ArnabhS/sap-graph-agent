@@ -30,7 +30,10 @@ export function useWebSocket() {
 
     const sid = sessionIdRef.current;
     const params = sid ? `?session_id=${sid}` : "";
-    const ws = new WebSocket(`ws://localhost:8000/ws/chat${params}`);
+    // Derive WebSocket URL from the env variable, swapping http(s) → ws(s)
+    const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
+    const wsBase = apiBase.replace(/^http/, "ws");
+    const ws = new WebSocket(`${wsBase}/ws/chat${params}`);
 
     ws.onopen = () => {
       wsRef.current = ws;
